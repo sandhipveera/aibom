@@ -68,7 +68,33 @@ def _upload(bom, args) -> int:
     print(f"aibom: uploaded scan {result['scan_id']} (project '{project}')")
     print(f"  findings: {f['new']} new, {f['recurring']} recurring, {f['resolved']} resolved")
     print(f"  gate: {gate['verdict']} — {gate['reason']}")
+    _write_github_summary(project, result)
     return 1 if gate["verdict"] == "fail" else 0
+
+
+def _write_github_summary(project: str, result: dict) -> None:
+    """Append a markdown summary to the GitHub Actions job summary, if present."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    counts, f, gate = result["counts"], result["counts"]["findings"], result["gate"]
+    icon = {"pass": "✅", "fail": "❌"}.get(gate["verdict"], "⏭️")
+    lines = [
+        f"## {icon} aibom scan — `{project}`",
+        "",
+        f"**Gate:** {gate['verdict']} — {gate['reason']}",
+        "",
+        "| Agents | Models | Tools | MCP servers | New | Recurring | Resolved |",
+        "|---|---|---|---|---|---|---|",
+        f"| {counts['agents']} | {counts['models']} | {counts['tools']} | "
+        f"{counts['mcp_servers']} | {f['new']} | {f['recurring']} | {f['resolved']} |",
+        "",
+    ]
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+    except OSError:
+        pass  # summary is best-effort; never fail the scan over it
 
 
 def main_entry() -> None:  # console_script wrapper
