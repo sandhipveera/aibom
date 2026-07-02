@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aibom-cli"
+version = "0.1.0"
+description = "Agentic AI Bill of Materials scanner — discover and risk-assess the AI agents, models, tools, and MCP servers in a codebase."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "ScopeSafe" }]
+keywords = ["ai-security", "ai-bom", "sbom", "llm", "agents", "mcp", "owasp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+# Deliberately zero runtime dependencies — stdlib only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[project.scripts]
+aibom = "aibom.cli:main_entry"
+
+[project.urls]
+Homepage = "https://github.com/sandhipveera/aibom"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aibom"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
