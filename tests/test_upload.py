@@ -54,10 +54,23 @@ def _fake_result(verdict):
 
 @pytest.mark.parametrize("verdict,code", [("fail", 1), ("pass", 0), ("skipped", 0)])
 def test_cli_upload_exit_codes(monkeypatch, capsys, verdict, code):
+    # hermetic: don't inherit the CI runner's GITHUB_STEP_SUMMARY
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.setattr(cli, "upload_bom", lambda *a, **k: _fake_result(verdict))
     rc = cli.main([str(FIXTURES / "sample_multifile"), "--upload", "--api-url", "http://x"])
     assert rc == code
     assert f"gate: {verdict}" in capsys.readouterr().out
+
+
+def test_cli_upload_writes_github_summary(monkeypatch, tmp_path):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setattr(cli, "upload_bom", lambda *a, **k: _fake_result("fail"))
+    cli.main([str(FIXTURES / "sample_multifile"), "--upload", "--api-url", "http://x"])
+    text = summary.read_text()
+    assert "aibom scan" in text and "fail" in text
+    # minimal server response must not crash the summary (best-effort contract)
+    assert "| 0 | 0 | 0 | 0 | 1 | 0 | 0 |" in text
 
 
 def test_cli_upload_error_exits_2(monkeypatch, capsys):

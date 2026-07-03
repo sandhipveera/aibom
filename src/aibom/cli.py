@@ -77,17 +77,19 @@ def _write_github_summary(project: str, result: dict) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not path:
         return
-    counts, f, gate = result["counts"], result["counts"]["findings"], result["gate"]
-    icon = {"pass": "✅", "fail": "❌"}.get(gate["verdict"], "⏭️")
+    counts, gate = result.get("counts", {}), result.get("gate", {})
+    f = counts.get("findings", {})
+    n = lambda d, k: d.get(k, 0)  # noqa: E731 — summary is best-effort on any server response
+    icon = {"pass": "✅", "fail": "❌"}.get(gate.get("verdict"), "⏭️")
     lines = [
         f"## {icon} aibom scan — `{project}`",
         "",
-        f"**Gate:** {gate['verdict']} — {gate['reason']}",
+        f"**Gate:** {gate.get('verdict', '?')} — {gate.get('reason', '')}",
         "",
         "| Agents | Models | Tools | MCP servers | New | Recurring | Resolved |",
         "|---|---|---|---|---|---|---|",
-        f"| {counts['agents']} | {counts['models']} | {counts['tools']} | "
-        f"{counts['mcp_servers']} | {f['new']} | {f['recurring']} | {f['resolved']} |",
+        f"| {n(counts, 'agents')} | {n(counts, 'models')} | {n(counts, 'tools')} | "
+        f"{n(counts, 'mcp_servers')} | {n(f, 'new')} | {n(f, 'recurring')} | {n(f, 'resolved')} |",
         "",
     ]
     try:
