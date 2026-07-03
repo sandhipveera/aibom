@@ -1,12 +1,13 @@
 name: Release to PyPI
 
 # Publishes on version tags (v0.1.0). Uses PyPI Trusted Publishing — register
-# this repo+workflow as a pending publisher for `aibom` on pypi.org first:
+# this repo+workflow as a pending publisher for `scopesafe-aibom` on pypi.org first:
 # https://pypi.org/manage/account/publishing/
-#   PyPI project name: aibom
+#   PyPI project name: scopesafe-aibom
 #   Owner: sandhipveera   Repository: aibom
 #   Workflow: release.yml  Environment: pypi
-# NOTE: the PyPI name `aibom-cli` belongs to an unrelated project — do not use it.
+# NOTE: `aibom` and `aibom-cli` are taken/too-similar on PyPI — the
+# distribution is `scopesafe-aibom`; the installed command is still `aibom`.
 
 on:
   push:

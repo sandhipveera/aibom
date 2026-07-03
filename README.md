@@ -8,7 +8,7 @@ servers** in a codebase — without running it. `aibom` produces an **AI-BOM**
 Zero dependencies (Python stdlib only). Part of [ScopeSafe](https://scopesafe.net).
 
 ```bash
-pip install aibom
+pip install scopesafe-aibom   # installs the `aibom` command
 
 aibom .            # human-readable report, exit 1 on CRITICAL/HIGH
 aibom . --json     # raw AI-BOM JSON (SBOM export)
