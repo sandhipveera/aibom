@@ -5,7 +5,7 @@ servers** in a codebase — without running it. `aibom` produces an **AI-BOM**
 (the AI equivalent of an SBOM) plus posture findings mapped to the
 **OWASP LLM Top 10**, and gates your CI on new critical/high findings.
 
-Zero dependencies (Python stdlib only). Part of [ScopeSafe](https://scopesafe.io).
+Zero dependencies (Python stdlib only). Part of [ScopeSafe](https://scopesafe.net).
 
 ```bash
 pip install aibom-cli
@@ -36,7 +36,7 @@ your projects and gate PRs:
 
 ```bash
 export AIBOM_TOKEN=aibom_...          # workspace API token from settings
-export AIBOM_API_URL=https://api.scopesafe.io
+export AIBOM_API_URL=https://api.scopesafe.net
 
 aibom . --upload --project my-repo
 # aibom: uploaded scan 3f2a... (project 'my-repo')
