@@ -1,0 +1,39 @@
+name: Release to PyPI
+
+# Publishes on version tags (v0.1.0). Uses PyPI Trusted Publishing — register
+# this repo+workflow as a pending publisher for `aibom-cli` on pypi.org first:
+# https://pypi.org/manage/account/publishing/
+#   PyPI project name: aibom-cli
+#   Owner: sandhipveera   Repository: aibom
+#   Workflow: release.yml  Environment: pypi
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
