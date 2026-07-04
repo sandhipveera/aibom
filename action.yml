@@ -24,6 +24,12 @@ inputs:
     description: "Directory to scan."
     required: false
     default: "."
+  comment:
+    description: >-
+      Post a sticky AI-BOM summary comment on the pull request. Requires the
+      workflow to grant `permissions: pull-requests: write`. No-op off a PR.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -37,13 +43,17 @@ runs:
       env:
         AIBOM_TOKEN: ${{ inputs.api-token }}
         AIBOM_API_URL: ${{ inputs.api-url }}
+        # Lets the scan post/update the PR comment (needs pull-requests: write).
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
+        comment_flag=""
+        if [ "${{ inputs.comment }}" = "true" ]; then comment_flag="--github-comment"; fi
         if [ -n "$AIBOM_TOKEN" ] && [ -n "$AIBOM_API_URL" ]; then
-          aibom "${{ inputs.path }}" --upload \
+          aibom "${{ inputs.path }}" --upload $comment_flag \
             --project "${{ inputs.project }}" \
             --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" \
             --commit-sha "$GITHUB_SHA"
         else
           echo "No api-token/api-url — running local scan (exit 1 on CRITICAL/HIGH)."
-          aibom "${{ inputs.path }}"
+          aibom "${{ inputs.path }}" $comment_flag
         fi

@@ -46,6 +46,33 @@ aibom . --upload --project my-repo
 
 Exit codes with `--upload`: `0` gate passed/skipped · `1` gate failed · `2` upload error.
 
+## GitHub Action
+
+```yaml
+# .github/workflows/aibom.yml
+name: aibom
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write   # required for the PR comment
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sandhipveera/aibom@v0.2.0
+        with:
+          api-token: ${{ secrets.AIBOM_TOKEN }}   # optional — omit for a local gate scan
+          api-url: https://api.scopesafe.net       # optional
+```
+
+On every pull request the action posts a **sticky comment** with the AI-BOM
+summary, findings, and a link to track/gate them on ScopeSafe (updated in place
+on each push, not duplicated). It fails the build on new critical/high risk.
+Omit `api-token`/`api-url` to run a local gate scan with a signup-oriented
+comment. Set `comment: "false"` to disable the comment. The comment needs
+`pull-requests: write` in the workflow's `permissions`.
+
 ## Development
 
 ```bash

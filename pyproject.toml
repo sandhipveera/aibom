@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scopesafe-aibom"
-version = "0.1.0"
+version = "0.2.0"
 description = "Agentic AI Bill of Materials scanner — discover and risk-assess the AI agents, models, tools, and MCP servers in a codebase."
 readme = "README.md"
 license = { text = "MIT" }

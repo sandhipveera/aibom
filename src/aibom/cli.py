@@ -8,9 +8,14 @@ import os
 import sys
 from pathlib import Path
 
+from .github_comment import post_or_update_comment
 from .scan import scan_target
 from .schema import Severity
 from .upload import UploadError, upload_bom
+
+SITE = "https://scopesafe.net"
+APP = "https://app.scopesafe.net"
+REPO = "https://github.com/sandhipveera/aibom"
 
 SEV_ORDER = {Severity.CRITICAL: 0, Severity.HIGH: 1, Severity.MEDIUM: 2, Severity.LOW: 3, Severity.INFO: 4}
 SEV_LABEL = {
@@ -32,6 +37,8 @@ def main(argv=None) -> int:
     p.add_argument("--api-url", help="platform API base URL (default: AIBOM_API_URL)")
     p.add_argument("--branch", help="branch name recorded with the scan")
     p.add_argument("--commit-sha", help="commit sha recorded with the scan")
+    p.add_argument("--github-comment", action="store_true",
+                   help="post/update a sticky comment on the PR (GitHub Actions; no-op off a PR)")
     args = p.parse_args(argv)
 
     bom = scan_target(args.target)
@@ -44,6 +51,8 @@ def main(argv=None) -> int:
         return 0
 
     _print_report(bom)
+    if args.github_comment:
+        post_or_update_comment(_render_local_comment(bom))
     crit_or_high = sum(1 for f in bom.findings if f.severity in (Severity.CRITICAL, Severity.HIGH))
     return 1 if crit_or_high else 0
 
@@ -69,7 +78,73 @@ def _upload(bom, args) -> int:
     print(f"  findings: {f['new']} new, {f['recurring']} recurring, {f['resolved']} resolved")
     print(f"  gate: {gate['verdict']} — {gate['reason']}")
     _write_github_summary(project, result)
+    if args.github_comment:
+        post_or_update_comment(_render_upload_comment(project, result))
     return 1 if gate["verdict"] == "fail" else 0
+
+
+def _render_upload_comment(project: str, result: dict) -> str:
+    """Rich PR comment for an uploaded scan: diff + gate + dashboard/upgrade upsell."""
+    counts, gate = result.get("counts", {}), result.get("gate", {})
+    f = counts.get("findings", {})
+    n = lambda d, k: d.get(k, 0)  # noqa: E731
+    verdict = gate.get("verdict", "?")
+    icon = {"pass": "✅", "fail": "❌"}.get(verdict, "⏭️")
+    lines = [
+        f"## {icon} ScopeSafe AI — `{project}`",
+        "",
+        f"**Gate:** `{verdict}` — {gate.get('reason', '')}",
+        "",
+        "| Agents | Models | Tools | MCP | 🆕 New | ♻️ Recurring | ✅ Resolved |",
+        "|--:|--:|--:|--:|--:|--:|--:|",
+        f"| {n(counts,'agents')} | {n(counts,'models')} | {n(counts,'tools')} | "
+        f"{n(counts,'mcp_servers')} | {n(f,'new')} | {n(f,'recurring')} | {n(f,'resolved')} |",
+        "",
+    ]
+    pid = result.get("project_id")
+    if pid:
+        lines.append(f"📊 **[View findings, history & trends →]({APP}/ai/projects/{pid})**")
+    if verdict == "skipped":
+        lines.append(
+            f"🔒 CI gating is a paid feature — **[upgrade →]({APP}/billing)** to fail PRs on "
+            "new critical/high AI risk."
+        )
+    lines += ["", f"<sub>Powered by [ScopeSafe AI]({SITE}/ai) · the open-source `aibom` scanner · "
+              "no code executed</sub>"]
+    return "\n".join(lines)
+
+
+def _render_local_comment(bom) -> str:
+    """PR comment for a local scan (no upload): inventory + findings + signup upsell."""
+    from collections import Counter
+
+    sev = Counter(fi.severity.value for fi in bom.findings)
+    n_models = len({(m.provider, m.name) for m in bom.models})
+    n_tools = len([t for t in bom.tools if t.kind != "mcp"])
+    lines = [
+        "## 🔎 ScopeSafe AI — AI Bill of Materials",
+        "",
+        f"This PR's code contains **{len(bom.agents)} agents**, **{n_models} models**, "
+        f"**{n_tools} tools**, and **{len(bom.mcp_servers)} MCP servers**.",
+    ]
+    if bom.findings:
+        parts = ", ".join(f"**{v}** {k}" for k, v in sev.items())
+        lines += ["", f"⚠️ Posture findings (OWASP LLM Top 10): {parts}.", ""]
+        for fi in sorted(bom.findings, key=lambda x: SEV_ORDER[x.severity])[:5]:
+            lines.append(f"- `{SEV_LABEL[fi.severity].strip()}` **{fi.rule_id}** {fi.title} — `{fi.location}`")
+        extra = len(bom.findings) - 5
+        if extra > 0:
+            lines.append(f"- …and {extra} more")
+    else:
+        lines += ["", "✅ No AI posture findings in this change."]
+    lines += [
+        "",
+        f"➡️ Track these across every scan and **fail PRs on new critical risk** — "
+        f"**[connect this repo to ScopeSafe, free →]({SITE})**",
+        "",
+        f"<sub>Ran by the open-source [`aibom`]({REPO}) scanner · no code executed</sub>",
+    ]
+    return "\n".join(lines)
 
 
 def _write_github_summary(project: str, result: dict) -> None:
