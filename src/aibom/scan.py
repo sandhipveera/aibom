@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .detect_js import JS_SUFFIXES, scan_js_file
 from .detect_mcp import is_mcp_config, scan_mcp_config
 from .detect_python import ModuleInfo, scan_python_file
 from .risk import evaluate
@@ -28,6 +29,12 @@ def scan_target(target: str) -> AIBOM:
                 modules.append(info)
         elif is_mcp_config(path):
             bom.mcp_servers.extend(scan_mcp_config(path, root))
+        elif path.suffix in JS_SUFFIXES:
+            models, tools, agents, secrets = scan_js_file(path, root)
+            bom.models.extend(models)
+            bom.tools.extend(tools)
+            bom.agents.extend(agents)
+            bom.secrets.extend(secrets)
 
     _link_cross_file(bom, modules)
 

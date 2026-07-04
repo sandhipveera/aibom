@@ -14,11 +14,19 @@ aibom .            # human-readable report, exit 1 on CRITICAL/HIGH
 aibom . --json     # raw AI-BOM JSON (SBOM export)
 ```
 
+## Languages
+
+- **Python** — AST-based, high precision, with cross-file linkage.
+- **JavaScript / TypeScript** — heuristic detection for the Vercel AI SDK
+  (incl. the v5 gateway/registry idiom), the OpenAI/Anthropic Node SDKs,
+  LangChain.js / LangGraph.js, and Mastra.
+
 ## What it finds
 
 - **Agents** — LangChain, LangGraph, CrewAI, AutoGen, LlamaIndex constructors
   and graph idioms (`StateGraph().compile()`, `.bind_tools()`, factory functions),
-  with cross-file resolution of imported tools/models
+  with cross-file resolution of imported tools/models; JS/TS agent idioms
+  (`createReactAgent`, Mastra `Agent`, `streamText`/`generateText` tool loops)
 - **Models** — client instantiation across frameworks + direct SDKs, including
   config-default model names (`model: str = field(default="provider/model")`)
 - **Tools** — `@tool` decorators, `Tool()` constructors, `TOOLS = [...]` lists,
